@@ -413,6 +413,9 @@ main.leave .page{opacity:0;filter:blur(6px);transform:translateY(-6px);transitio
 .ticks i{background:var(--pn3);border-radius:2px}.ticks i.on{background:var(--acc);box-shadow:0 0 10px var(--acc-t)}
 .scale{display:flex;justify-content:space-between;margin-top:6px;font:10.5px var(--fm);color:var(--fa)}
 .vph{display:none}
+*{-webkit-tap-highlight-color:transparent}
+.vph:focus,.vph:focus-visible{outline:none}
+.vph canvas{pointer-events:none}
 @media (max-width:1180px){ .vh{grid-template-columns:1fr 1fr} .vh .stage{grid-column:1/-1;order:-1;min-height:520px} }
 @media (max-width:860px){
   .vdesk,body.on-voice .rail{display:none!important}
