@@ -6,6 +6,7 @@
 <meta name="apple-mobile-web-app-capable" content="yes"><meta name="mobile-web-app-capable" content="yes">
 <meta name="apple-mobile-web-app-status-bar-style" content="black-translucent"><meta name="apple-mobile-web-app-title" content="Achilles">
 <link rel="icon" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 24 24'%3E%3Crect width='24' height='24' rx='12' fill='%232f7fe6'/%3E%3Cpath d='M12 3.5 5 20.5h3L12 10.4l4 10.1h3Z' fill='%23fff'/%3E%3C/svg%3E">
+<link rel="manifest" href="manifest.webmanifest"><link rel="apple-touch-icon" href="icon-180.png">
 <link rel="preconnect" href="https://fonts.googleapis.com"><link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
 <link href="https://fonts.googleapis.com/css2?family=Inter:opsz,wght@14..32,400..700&family=Geist+Mono:wght@400;500&display=swap" rel="stylesheet">
 <style>
@@ -509,8 +510,12 @@ function gate(msg){
   const f=h("form",null,inp,h("button",{class:"btn pri",type:"submit"},"Send login link"));
   f.addEventListener("submit",async ev=>{ ev.preventDefault(); const b=f.querySelector("button"); b.disabled=true;
     const { error }=await sb.auth.signInWithOtp({ email:inp.value.trim(), options:{ emailRedirectTo:location.origin+location.pathname } });
-    b.disabled=false; note.className="note"+(error?" err-t":""); note.textContent=error?("Couldn't send it: "+error.message):"Check your email and tap the link. It opens Achilles here."; });
-  $("page").replaceChildren(h("div",{class:"gate"},h("div",{class:"logo"},h("svg",null)),h("h1",null,"Achilles"),h("p",null,"Sign in once on this device. Only your email can open this."),f,note));
+    b.disabled=false; note.className="note"+(error?" err-t":""); note.textContent=error?("Couldn't send it: "+error.message):"Check your email and tap the link. If the email shows a 6-digit code, type it below instead.";
+    if(!error) code.hidden=false; });
+  const cin=h("input",{class:"in",inputmode:"numeric",autocomplete:"one-time-code",maxlength:"10",placeholder:"Code from the email","aria-label":"Code from the email"});
+  const code=h("form",null,cin,h("button",{class:"btn",type:"submit"},"Sign in")); code.hidden=true; code.style.marginTop="10px";
+  code.addEventListener("submit",async ev=>{ ev.preventDefault(); const { error }=await sb.auth.verifyOtp({ email:inp.value.trim(), token:cin.value.trim(), type:"email" }); if(error){ note.className="note err-t"; note.textContent="That code didn't work: "+error.message; } });
+  $("page").replaceChildren(h("div",{class:"gate"},h("div",{class:"logo"},h("svg",null)),h("h1",null,"Achilles"),h("p",null,"Sign in once on this device. Only your email can open this."),f,code,note));
   $("page").querySelector(".gate .logo").innerHTML='<svg viewBox="0 0 24 24"><path d="M12 3.5 5 20.5h3L12 10.4l4 10.1h3Z" fill="#fff"/></svg>';
 }
 $("out").addEventListener("click",async()=>{ hang(); await sb.auth.signOut(); session=null; gate("Signed out."); });
@@ -583,13 +588,13 @@ function hang(){ clearTimeout(V.idle); try{ V.dc&&V.dc.close(); }catch(e){} try{
 async function onEvent(e){
   const t=e.type||"";
   if(t==="input_audio_buffer.speech_started"){ bumpIdle(); send({type:"output_audio_buffer.clear"}); setState("listening",""); }
-  else if(t==="response.created"){ V.reply=""; setState("thinking"); }
-  else if(t==="output_audio_buffer.started"){ setState("speaking"); }
+  else if(t==="response.created"){ V.reply=""; setState("thinking",""); }
+  else if(t==="output_audio_buffer.started"){ setState("speaking",""); }
   else if(t==="output_audio_buffer.stopped"||t==="output_audio_buffer.cleared"){ setState(V.on||V.holding?"listening":"idle"); }
-  else if(t==="response.output_audio_transcript.delta"||t==="response.audio_transcript.delta"){ V.reply+=e.delta||""; (E.views||[]).forEach(v=>v.say.textContent=V.reply); }
+  else if(t==="response.output_audio_transcript.delta"||t==="response.audio_transcript.delta"){ V.reply+=e.delta||""; }
   else if(t==="response.function_call_arguments.done"&&e.name==="ask_achilles"){
     let req=""; try{ req=JSON.parse(e.arguments||"{}").request||""; }catch(x){}
-    setState("thinking","Checking your hub…"); log("› "+req,"c");
+    setState("thinking",""); log("› "+req,"c");
     let out; try{ out=await ask(req); log(out); }catch(x){ out="I couldn't reach my brain just now: "+x.message; log(out,"e"); }
     send({type:"conversation.item.create",item:{type:"function_call_output",call_id:e.call_id,output:JSON.stringify({answer:out})}});
     send({type:"response.create"}); load().catch(()=>{});
@@ -711,6 +716,7 @@ function build(){
   if(window.__ACHILLES_DEMO){ session={}; build(); D=window.__ACHILLES_DEMO; fill(); return; }
   const { data }=await sb.auth.getSession(); session=data.session;
   if(session){ build(); load(); } else gate();
+  if("serviceWorker" in navigator&&location.protocol==="https:") navigator.serviceWorker.register("sw.js").catch(()=>{});
   sb.auth.onAuthStateChange((ev,s)=>{ if(ev==="SIGNED_IN"&&!session){ session=s; build(); load(); } if(ev==="SIGNED_OUT"){ session=null; } });
 })();
 })();
