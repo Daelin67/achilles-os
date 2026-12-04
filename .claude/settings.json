@@ -1,15 +1,24 @@
 {
   "extraKnownMarketplaces": {
     "marketingskills": {
-      "source": { "source": "github", "repo": "coreyhaines31/marketingskills" }
+      "source": {
+        "source": "github",
+        "repo": "coreyhaines31/marketingskills"
+      }
     },
     "hyperframes": {
-      "source": { "source": "github", "repo": "heygen-com/hyperframes" }
+      "source": {
+        "source": "github",
+        "repo": "heygen-com/hyperframes"
+      }
     }
   },
   "enabledPlugins": {
-    "superpowers@claude-plugins-official": true,
-    "marketing-skills@marketingskills": true,
-    "hyperframes@hyperframes": true
-  }
+    "superpowers@claude-plugins-official": false,
+    "marketing-skills@marketingskills": false,
+    "hyperframes@hyperframes": false
+  },
+  "disabledMcpjsonServers": [
+    "context7"
+  ]
 }
