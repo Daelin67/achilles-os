@@ -2,10 +2,14 @@
   "extraKnownMarketplaces": {
     "marketingskills": {
       "source": { "source": "github", "repo": "coreyhaines31/marketingskills" }
+    },
+    "hyperframes": {
+      "source": { "source": "github", "repo": "heygen-com/hyperframes" }
     }
   },
   "enabledPlugins": {
     "superpowers@claude-plugins-official": true,
-    "marketing-skills@marketingskills": true
+    "marketing-skills@marketingskills": true,
+    "hyperframes@hyperframes": true
   }
 }
