@@ -624,9 +624,10 @@ async function load(){
     sb.from("usage_logs").select("id",{count:"exact",head:true}).gte("created_at",lastMon.toISOString()).lt("created_at",monday.toISOString()),
     sb.from("social_stats").select("platform,followers,previous_followers")
   ]);
+  const cost=await sb.from("ai_costs").select("usd").gte("created_at",new Date(td+"T00:00:00+02:00").toISOString()).then(r=>r,()=>({error:1}));
   const err=[asst,tasks,ev0,ev1,use,last,soc].find(r=>r.error);
   if(err){ D={err:err.error.message}; fill(); return; }
-  D={aid:asst.data&&asst.data.id,tasks:tasks.data||[],ev0:ev0.data||[],ev1:ev1.data||[],use:(use.data||[]).length,last:last.count||0,soc:soc.data||[]};
+  D={aid:asst.data&&asst.data.id,tasks:tasks.data||[],ev0:ev0.data||[],ev1:ev1.data||[],use:(use.data||[]).length,last:last.count||0,soc:soc.data||[],spend:cost.error?null:(cost.data||[]).reduce((t,r)=>t+Number(r.usd),0)};
   fill();
 }
 async function logUse(skill,mode){ if(!D||!D.aid) return; try{ await sb.from("usage_logs").insert({assistant_id:D.aid,skill_used:skill,mode}); }catch(e){} }
@@ -762,13 +763,14 @@ function fill(){
   const nowS=hm(new Date()), nx=D.ev0.find(e=>!e.start_time||hh5(e.start_time)>=nowS), left=D.ev0.filter(e=>!e.start_time||hh5(e.start_time)>=nowS).length;
   const soc=[["instagram","Instagram"],["tiktok","TikTok"],["youtube","YouTube"]].map(([k,l])=>({l,r:D.soc.find(s=>s.platform===k)||{followers:0}}));
   const anySoc=soc.some(s=>s.r.followers||s.r.previous_followers);
-  E.vit.replaceChildren(
+  E.vit.replaceChildren(...[
     vit("Open tasks",String(T.length),od?"▼ "+od+" overdue":dt?dt+" due today":"on track",od?"down":"",h("div",{class:"pj"},PJS.map(([k,l])=>{ const c=T.filter(t=>t.source===k).length; return h("span",{class:c?"on":""},l+" "+c); }))),
     vit("Next on schedule",nx?(hh5(nx.start_time)||"Today"):"Clear",nx?left+" left today":D.ev1.length+" tomorrow","",h("div",{class:"m"},nx?nx.title:D.ev1[0]?"Tomorrow "+hh5(D.ev1[0].start_time)+" · "+D.ev1[0].title:"Nothing booked today or tomorrow"),!nx),
     anySoc?h("div",{class:"vit soc"},h("div",{class:"cap k"},"Followers"),h("div",{class:"socg"},soc.map(({l,r})=>{ const d=r.previous_followers!=null?r.followers-r.previous_followers:null;
       return h("div",null,h("div",{class:"cap"},l),h("div",{class:"n sm"},fmtK(r.followers)),h("div",{class:"dl "+(d>0?"up":d<0?"down":"")},d==null||d===0?"no change":(d>0?"▲ ":"▼ ")+fmtK(Math.abs(d))+" /wk"),spark(r.previous_followers,r.followers)); })))
-      :vit("Socials","Not linked","IG · TikTok · YT","",h("div",{class:"m"},"Follower counts show here once the social agent is connected."),true)
-  );
+      :vit("Socials","Not linked","IG · TikTok · YT","",h("div",{class:"m"},"Follower counts show here once the social agent is connected."),true),
+    D.spend==null?null:vit("Claude spend today","$"+D.spend.toFixed(2),D.spend>=1?"▲ over the $1 limit":"under the $1 limit",D.spend>=1?"down":"",h("div",{class:"m"},"Telegram, voice and briefs. A text comes if it passes $1."),true)
+  ].filter(Boolean));
   E.prio.replaceChildren(...AP.map(p=>{ const x=sorted(D.tasks.filter(k=>k.source===p[0]))[0], dd=x&&x.due_at?sastDate(x.due_at):null;
     return h("div",{class:"it"},h("i",{class:"dot "+p[2]}),h("span",{class:"t"},h("b",null,x?x.title:"No open tasks"),h("div",{class:"m"},p[1]+(dd?" · "+(dd===td?"today":dd<td?"overdue":fmtD(dd)):""))),
       x?h("span",{class:"r"},h("button",{class:"btn sm",type:"button",onclick:async ev=>{ ev.currentTarget.disabled=true; const {error}=await sb.from("tasks").update({status:"done"}).eq("id",x.id); if(error) toast("Couldn't save: "+error.message); else { toast("Done: "+x.title); if(D.aid) await sb.from("activity_log").insert({assistant_id:D.aid,action:"task_done",summary:"Done: "+x.title,source:x.source}).then(()=>{},()=>{}); load(); } }},"Done")):null); }));
