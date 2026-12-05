@@ -1,6 +1,6 @@
 {
-  "name": "Achilles",
-  "short_name": "Achilles",
+  "name": "Dashboard",
+  "short_name": "Dashboard",
   "description": "Talk to Achilles, Daelin's personal assistant.",
   "start_url": "./",
   "scope": "./",
