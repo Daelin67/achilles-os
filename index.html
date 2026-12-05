@@ -595,7 +595,12 @@ function gate(msg){
   vs.hidden=true; $("out").hidden=true;
   const note=h("div",{class:"note"},msg||"");
   const inp=h("input",{class:"in",type:"email",required:true,placeholder:"Your email",autocomplete:"email","aria-label":"Email"});
-  const f=h("form",null,inp,h("button",{class:"btn pri",type:"submit"},"Send login link"));
+  const pw=h("input",{class:"in",type:"password",placeholder:"Password",autocomplete:"current-password","aria-label":"Password"});
+  const pf=h("form",null,pw,h("button",{class:"btn pri",type:"submit"},"Sign in")); pf.style.marginTop="10px";
+  pf.addEventListener("submit",async ev=>{ ev.preventDefault(); if(!inp.value.trim()){ inp.focus(); return; } const b=pf.querySelector("button"); b.disabled=true;
+    const { error }=await sb.auth.signInWithPassword({ email:inp.value.trim(), password:pw.value });
+    b.disabled=false; if(error){ note.className="note err-t"; note.textContent="Couldn't sign in: "+error.message; } });
+  const f=h("form",null,h("button",{class:"btn",type:"submit"},"Or email me a login link")); f.style.marginTop="10px";
   f.addEventListener("submit",async ev=>{ ev.preventDefault(); const b=f.querySelector("button"); b.disabled=true;
     const { error }=await sb.auth.signInWithOtp({ email:inp.value.trim(), options:{ emailRedirectTo:location.origin+location.pathname } });
     b.disabled=false; note.className="note"+(error?" err-t":""); note.textContent=error?("Couldn't send it: "+error.message):"Check your email and tap the link. If the email shows a 6-digit code, type it below instead.";
@@ -603,7 +608,7 @@ function gate(msg){
   const cin=h("input",{class:"in",inputmode:"numeric",autocomplete:"one-time-code",maxlength:"10",placeholder:"Code from the email","aria-label":"Code from the email"});
   const code=h("form",null,cin,h("button",{class:"btn",type:"submit"},"Sign in")); code.hidden=true; code.style.marginTop="10px";
   code.addEventListener("submit",async ev=>{ ev.preventDefault(); const { error }=await sb.auth.verifyOtp({ email:inp.value.trim(), token:cin.value.trim(), type:"email" }); if(error){ note.className="note err-t"; note.textContent="That code didn't work: "+error.message; } });
-  $("page").replaceChildren(h("div",{class:"gate"},h("div",{class:"logo"},h("svg",null)),h("h1",null,"Achilles"),h("p",null,"Sign in once on this device. Only your email can open this."),f,code,note));
+  $("page").replaceChildren(h("div",{class:"gate"},h("div",{class:"logo"},h("svg",null)),h("h1",null,"Achilles"),h("p",null,"Sign in once on this device. Only your email can open this."),inp,pf,f,code,note));
   $("page").querySelector(".gate .logo").innerHTML='<svg viewBox="0 0 24 24"><path d="M12 3.5 5 20.5h3L12 10.4l4 10.1h3Z" fill="#fff"/></svg>';
 }
 $("out").addEventListener("click",async()=>{ hang(); await sb.auth.signOut(); session=null; gate("Signed out."); });
