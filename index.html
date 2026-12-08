@@ -526,6 +526,23 @@ body.on-voice .page{padding:0 0 32px}
 @media (max-width:860px){ .tab{padding:0 7px;font-size:12.5px} }
 @media (max-width:420px){ .tab{padding:0 4px;font-size:12px} }
 @media (max-width:370px){ .tab{padding:0 3px;font-size:11.5px} }
+
+/* ---------- launch reveal: the A is forged, lit, then handed to the app ---------- */
+#rv{--t:clamp(112px,17vmin,176px);position:fixed;inset:0;z-index:100;display:grid;place-items:center;pointer-events:auto;contain:strict}
+#rv[hidden]{display:none}
+#rv .rv-bg{position:absolute;inset:0;background:#000}
+#rv .rv-st{position:relative;display:flex;flex-direction:column;align-items:center;gap:clamp(22px,3.2vh,34px)}
+#rv .rv-tile{position:relative;width:var(--t);aspect-ratio:1;border-radius:24%;overflow:hidden;
+  background:radial-gradient(95% 95% at 32% 24%,#63aeff 0%,#3a86ea 42%,#1d59c2 100%);
+  clip-path:circle(0% at 50% 14%);will-change:clip-path,transform}
+#rv .rv-ring{position:absolute;left:50%;top:0;width:var(--t);aspect-ratio:1;margin-left:calc(var(--t) / -2);border-radius:24%;
+  border:2px solid rgba(77,157,255,.9);box-sizing:border-box;opacity:0;pointer-events:none}
+#rv .rv-gl{position:absolute;inset:-40%;background:linear-gradient(105deg,transparent 40%,rgba(255,255,255,.55) 50%,transparent 60%);transform:translateX(-70%);mix-blend-mode:soft-light}
+#rv .rv-a{position:absolute;left:50%;top:calc(var(--t) * .19);width:calc(var(--t) * .62);aspect-ratio:1;margin-left:calc(var(--t) * -.31);overflow:visible}
+#rv .rv-a path{fill:#fff;fill-opacity:0;stroke:#fff;stroke-width:.32;stroke-linejoin:miter;stroke-dasharray:1;stroke-dashoffset:1}
+#rv .rv-wm{display:flex;font:600 clamp(52px,9vw,120px)/.8 var(--fc,"Saira Condensed","Arial Narrow",sans-serif);letter-spacing:.03em;text-transform:uppercase;color:#f6f9ff;white-space:nowrap}
+#rv .rv-wm span{display:block;overflow:hidden;padding:.08em 0}
+#rv .rv-wm b{display:block;font-weight:inherit;transform:translateY(110%)}
 </style>
 </head><body>
 <style>
@@ -544,6 +561,89 @@ html,body{overflow-x:clip}
 .note{margin-top:14px;font-size:13px;color:var(--mu);min-height:20px}
 .err-t{color:var(--red-tx)}
 </style>
+<div id="rv" aria-hidden="true" hidden>
+  <div class="rv-bg"></div>
+  <div class="rv-st">
+    <div class="rv-tile"><i class="rv-gl"></i></div>
+    <i class="rv-ring"></i>
+    <svg class="rv-a" viewBox="0 0 24 24"><path pathLength="1" d="M12 3.5 5 20.5h3L12 10.4l4 10.1h3Z"/></svg>
+    <div class="rv-wm"><span><b>A</b></span><span><b>c</b></span><span><b>h</b></span><span><b>i</b></span><span><b>l</b></span><span><b>l</b></span><span><b>e</b></span><span><b>s</b></span></div>
+  </div>
+</div>
+<script>
+/* Launch reveal, about 2 seconds. Plays once per app launch; a tap skips it.
+   Hands off to the page: the wordmark lands on the big ACHILLES, the A lands on the sign-in logo. */
+(()=>{
+  const R=document.getElementById("rv");
+  try{ if(sessionStorage.getItem("ach-rv")) return; sessionStorage.setItem("ach-rv","1"); }catch(e){}
+  if(!R.animate) return;
+  R.hidden=false;
+  const q=s=>R.querySelector(s), tile=q(".rv-tile"), ring=q(".rv-ring"), gl=q(".rv-gl"), A=q(".rv-a"), P=q(".rv-a path"), wm=q(".rv-wm"), bg=q(".rv-bg");
+  const OUT="cubic-bezier(.23,1,.32,1)", IO="cubic-bezier(.77,0,.175,1)", f={fill:"both"};
+  const reduce=matchMedia("(prefers-reduced-motion: reduce)").matches;
+  const all=[];
+  const go=(el,k,o)=>{ const a=el.animate(k,{...f,...o}); all.push(a); return a; };
+  let done=false;
+  function end(){ if(done) return; done=true; R.remove(); document.querySelectorAll("[data-rv-hide]").forEach(e=>{ e.style.opacity=""; e.removeAttribute("data-rv-hide"); }); }
+
+  if(reduce){
+    // No travel: the finished mark, a short hold, then a cross-fade.
+    tile.style.clipPath="none"; P.style.fillOpacity=1; P.style.strokeOpacity=0; wm.querySelectorAll("b").forEach(b=>b.style.transform="none");
+    go(R,[{opacity:1},{opacity:0}],{duration:280,delay:520,easing:"ease"}).finished.then(end,end);
+    return;
+  }
+
+  // 1. Forge: the A is traced as one line of light, then filled.
+  go(P,[{strokeDashoffset:1},{strokeDashoffset:0}],{duration:620,easing:"cubic-bezier(.65,0,.35,1)"});
+  go(P,[{fillOpacity:0,strokeOpacity:1},{fillOpacity:1,strokeOpacity:0}],{duration:260,delay:520,easing:"ease-out"});
+  go(A,[{transform:"scale(1.12)"},{transform:"scale(1)"}],{duration:900,easing:OUT});
+  // 2. Ignite: the blue tile opens out from the tip of the A.
+  go(tile,[{clipPath:"circle(0% at 50% 14%)",transform:"scale(.92)"},{clipPath:"circle(110% at 50% 14%)",transform:"scale(1)"}],{duration:620,delay:560,easing:OUT});
+  go(ring,[{opacity:.9,transform:"scale(1)"},{opacity:0,transform:"scale(1.9)"}],{duration:760,delay:760,easing:OUT,fill:"forwards"});
+  // 3. Glint across the tile, and the name rises letter by letter.
+  go(gl,[{transform:"translateX(-70%)"},{transform:"translateX(70%)"}],{duration:620,delay:880,easing:IO});
+  wm.querySelectorAll("b").forEach((b,i)=>go(b,[{transform:"translateY(110%)"},{transform:"translateY(0)"}],{duration:560,delay:820+i*34,easing:OUT}));
+
+  // 4. Hand off to whatever the app has drawn underneath.
+  const T=1480;
+  let exitT=setTimeout(exit,T);
+  function skip(){ clearTimeout(exitT); all.forEach(a=>{ try{ a.finish(); }catch(e){} }); exit(true); }
+  R.addEventListener("pointerdown",skip,{once:true}); addEventListener("keydown",skip,{once:true});
+  function fly(el,to,ms,extra){
+    const a=el.getBoundingClientRect(), b=to.getBoundingClientRect();
+    if(!b.width||b.bottom<0||b.top>innerHeight) return null;
+    const s=b.width/a.width, dx=(b.left+b.width/2)-(a.left+a.width/2), dy=(b.top+b.height/2)-(a.top+a.height/2);
+    return go(el,[{transform:"none",...(extra&&extra[0])},{transform:`translate(${dx}px,${dy}px) scale(${s})`,...(extra&&extra[1])}],{duration:ms,easing:IO});
+  }
+  function hideTarget(t){ t.setAttribute("data-rv-hide",""); t.style.opacity="0"; }
+  function exit(fast){
+    R.style.pointerEvents="none";
+    const ms=fast?320:640;
+    const bigWm=document.querySelector(".core .wm"), gateLogo=document.querySelector(".gate .logo");
+    go(bg,[{opacity:1},{opacity:0}],{duration:ms*.8,easing:"ease-out"});
+    let landed=null;
+    if(bigWm){
+      // The name lands on the big ACHILLES over the orb; the A dives into the orb and goes out.
+      landed=fly(wm,bigWm,ms); if(landed) hideTarget(bigWm);
+      const core=document.querySelector(".core canvas")||bigWm, c=core.getBoundingClientRect(), t=tile.getBoundingClientRect();
+      const dx=(c.left+c.width/2)-(t.left+t.width/2), dy=(c.top+c.height*.42)-(t.top+t.height/2);
+      [tile,A].forEach(el=>go(el,[{transform:"none",opacity:1,filter:"blur(0)"},{transform:`translate(${dx}px,${dy}px) scale(.35)`,opacity:0,filter:"blur(6px)"}],{duration:ms,easing:IO}));
+    }else if(gateLogo){
+      // Signed out: the A becomes the sign-in logo.
+      const tr=[{borderRadius:"24%"},{borderRadius:"50%"}];
+      landed=fly(tile,gateLogo,ms,tr); fly(A,gateLogo.querySelector("svg")||gateLogo,ms); if(landed) hideTarget(gateLogo);
+      go(wm,[{opacity:1,filter:"blur(0)"},{opacity:0,filter:"blur(8px)"}],{duration:ms*.5,easing:"ease-out"});
+    }
+    if(!landed){
+      // Nothing to land on yet: lift and fade.
+      go(R.querySelector(".rv-st"),[{opacity:1,transform:"none",filter:"blur(0)"},{opacity:0,transform:"translateY(-12px) scale(.98)",filter:"blur(8px)"}],{duration:ms*.7,easing:OUT});
+    }
+    setTimeout(end,ms+40);
+  }
+  setTimeout(end,4000); // safety net
+})();
+</script>
+
 <div class="app">
   <header class="top">
     <a class="pillbox brand" href="#" aria-label="Dashboard" style="text-decoration:none;color:inherit"><div class="logo"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M12 3.5 5 20.5h3L12 10.4l4 10.1h3Z" fill="#fff"/></svg></div><span>Dashboard</span></a>
