@@ -532,10 +532,10 @@ body.on-voice .page{padding:0 0 32px}
 #rv[hidden]{display:none}
 #rv .rv-bg{position:absolute;inset:0;background:#000}
 #rv .rv-st{position:relative;display:flex;flex-direction:column;align-items:center;gap:clamp(22px,3.2vh,34px)}
-#rv .rv-tile{position:relative;width:var(--t);aspect-ratio:1;border-radius:24%;overflow:hidden;
+#rv .rv-tile{position:relative;width:var(--t);aspect-ratio:1;border-radius:50%;overflow:hidden;
   background:radial-gradient(95% 95% at 32% 24%,#63aeff 0%,#3a86ea 42%,#1d59c2 100%);
   clip-path:circle(0% at 50% 14%);will-change:clip-path,transform}
-#rv .rv-ring{position:absolute;left:50%;top:0;width:var(--t);aspect-ratio:1;margin-left:calc(var(--t) / -2);border-radius:24%;
+#rv .rv-ring{position:absolute;left:50%;top:0;width:var(--t);aspect-ratio:1;margin-left:calc(var(--t) / -2);border-radius:50%;
   border:2px solid rgba(77,157,255,.9);box-sizing:border-box;opacity:0;pointer-events:none}
 #rv .rv-gl{position:absolute;inset:-40%;background:linear-gradient(105deg,transparent 40%,rgba(255,255,255,.55) 50%,transparent 60%);transform:translateX(-70%);mix-blend-mode:soft-light}
 #rv .rv-a{position:absolute;left:50%;top:calc(var(--t) * .19);width:calc(var(--t) * .62);aspect-ratio:1;margin-left:calc(var(--t) * -.31);overflow:visible}
@@ -630,8 +630,7 @@ html,body{overflow-x:clip}
       [tile,A].forEach(el=>go(el,[{transform:"none",opacity:1,filter:"blur(0)"},{transform:`translate(${dx}px,${dy}px) scale(.35)`,opacity:0,filter:"blur(6px)"}],{duration:ms,easing:IO}));
     }else if(gateLogo){
       // Signed out: the A becomes the sign-in logo.
-      const tr=[{borderRadius:"24%"},{borderRadius:"50%"}];
-      landed=fly(tile,gateLogo,ms,tr); fly(A,gateLogo.querySelector("svg")||gateLogo,ms); if(landed) hideTarget(gateLogo);
+      landed=fly(tile,gateLogo,ms); fly(A,gateLogo.querySelector("svg")||gateLogo,ms); if(landed) hideTarget(gateLogo);
       go(wm,[{opacity:1,filter:"blur(0)"},{opacity:0,filter:"blur(8px)"}],{duration:ms*.5,easing:"ease-out"});
     }
     if(!landed){
