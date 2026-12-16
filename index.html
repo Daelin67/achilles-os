@@ -376,7 +376,7 @@ main.leave .page{opacity:0;filter:blur(6px);transform:translateY(-6px);transitio
   .pn-h,.col-h{padding:18px 18px 4px}.pn-b{padding:4px 18px 16px}
   .chart{gap:6px;height:160px}
 }
-/* ---------- Home: Achilles HUD ---------- */
+/* ---------- Home: Ultron HUD ---------- */
 :root{--fc:"Saira Condensed","Arial Narrow",ui-sans-serif,sans-serif}
 .cap{font-family:var(--fm);font-size:11px;letter-spacing:.14em;text-transform:uppercase;color:var(--mu);font-weight:400}
 body.on-voice .top{display:none}
@@ -567,12 +567,12 @@ html,body{overflow-x:clip}
     <div class="rv-tile"><i class="rv-gl"></i></div>
     <i class="rv-ring"></i>
     <svg class="rv-a" viewBox="0 0 24 24"><path pathLength="1" d="M12 3.5 5 20.5h3L12 10.4l4 10.1h3Z"/></svg>
-    <div class="rv-wm"><span><b>A</b></span><span><b>c</b></span><span><b>h</b></span><span><b>i</b></span><span><b>l</b></span><span><b>l</b></span><span><b>e</b></span><span><b>s</b></span></div>
+    <div class="rv-wm"><span><b>U</b></span><span><b>l</b></span><span><b>t</b></span><span><b>r</b></span><span><b>o</b></span><span><b>n</b></span></div>
   </div>
 </div>
 <script>
 /* Launch reveal, about 2 seconds. Plays once per app launch; a tap skips it.
-   Hands off to the page: the wordmark lands on the big ACHILLES, the A lands on the sign-in logo. */
+   Hands off to the page: the wordmark lands on the big ULTRON, the A lands on the sign-in logo. */
 (()=>{
   const R=document.getElementById("rv");
   try{ if(sessionStorage.getItem("ach-rv")) return; sessionStorage.setItem("ach-rv","1"); }catch(e){}
@@ -623,7 +623,7 @@ html,body{overflow-x:clip}
     go(bg,[{opacity:1},{opacity:0}],{duration:ms*.8,easing:"ease-out"});
     let landed=null;
     if(bigWm){
-      // The name lands on the big ACHILLES over the orb; the A dives into the orb and goes out.
+      // The name lands on the big ULTRON over the orb; the A dives into the orb and goes out.
       landed=fly(wm,bigWm,ms); if(landed) hideTarget(bigWm);
       const core=document.querySelector(".core canvas")||bigWm, c=core.getBoundingClientRect(), t=tile.getBoundingClientRect();
       const dx=(c.left+c.width/2)-(t.left+t.width/2), dy=(c.top+c.height*.42)-(t.top+t.height/2);
@@ -647,7 +647,7 @@ html,body{overflow-x:clip}
   <header class="top">
     <a class="pillbox brand" href="#" aria-label="Dashboard" style="text-decoration:none;color:inherit"><div class="logo"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M12 3.5 5 20.5h3L12 10.4l4 10.1h3Z" fill="#fff"/></svg></div><span>Dashboard</span></a>
     <div class="sp"></div>
-    <select class="vsel" id="voice" aria-label="Achilles' voice" hidden>
+    <select class="vsel" id="voice" aria-label="Ultron's voice" hidden>
       <option value="cedar">Cedar voice</option><option value="marin">Marin voice</option><option value="ash">Ash voice</option><option value="ballad">Ballad voice</option><option value="coral">Coral voice</option><option value="echo">Echo voice</option><option value="sage">Sage voice</option><option value="shimmer">Shimmer voice</option><option value="verse">Verse voice</option><option value="alloy">Alloy voice</option>
     </select>
     <div class="pillbox tools">
@@ -679,7 +679,7 @@ const fmtD=iso=>new Intl.DateTimeFormat("en-ZA",{day:"numeric",month:"short",tim
 const hh5=t=>t?String(t).slice(0,5):"";
 const prk=p=>({high:0,medium:1,low:2}[p]??1);
 const fmtK=n=>{ n=Number(n)||0; return n>=1e6?(n/1e6).toFixed(1).replace(/\.0$/,"")+"M":n>=1e3?(n/1e3).toFixed(n>=1e4?0:1).replace(/\.0$/,"")+"K":String(n); };
-const AP=[["achilles","Achilles","blue"],["websites","Websites","warn"],["quotebru","QuoteBru","hot"],["agency","Agency","ok"]];
+const AP=[["achilles","Ultron","blue"],["websites","Websites","warn"],["quotebru","QuoteBru","hot"],["agency","Agency","ok"]];
 const APN=k=>(AP.find(p=>p[0]===k)||[0,k||"Other"])[1];
 const SKILLS=[["morning-brief","Morning brief","Give me my morning brief: today's schedule, top priority per project, and one warning."],["plan-tomorrow","Plan tomorrow","Plan my tomorrow as a short time-blocked list."],["schedule-check","Schedule check","What's on my schedule today and tomorrow, with times?"],["content-planner","Content ideas","Give me 5 short content ideas from this week's work."],["deep-research","Deep research",null],["weekly-review","Weekly review","Do a short weekly review: done, missed, next, per project."],["quick-capture","Quick capture",null],["project-update","Project update","Give me a short update on each of my 4 projects: what changed, what's blocked, what's next."]];
 
@@ -707,7 +707,7 @@ function gate(msg){
   const cin=h("input",{class:"in",inputmode:"numeric",autocomplete:"one-time-code",maxlength:"10",placeholder:"Code from the email","aria-label":"Code from the email"});
   const code=h("form",null,cin,h("button",{class:"btn",type:"submit"},"Sign in")); code.hidden=true; code.style.marginTop="10px";
   code.addEventListener("submit",async ev=>{ ev.preventDefault(); const { error }=await sb.auth.verifyOtp({ email:inp.value.trim(), token:cin.value.trim(), type:"email" }); if(error){ note.className="note err-t"; note.textContent="That code didn't work: "+error.message; } });
-  $("page").replaceChildren(h("div",{class:"gate"},h("div",{class:"logo"},h("svg",null)),h("h1",null,"Achilles"),h("p",null,"Sign in once on this device. Only your email can open this."),inp,pf,f,code,note));
+  $("page").replaceChildren(h("div",{class:"gate"},h("div",{class:"logo"},h("svg",null)),h("h1",null,"Ultron"),h("p",null,"Sign in once on this device. Only your email can open this."),inp,pf,f,code,note));
   $("page").querySelector(".gate .logo").innerHTML='<svg viewBox="0 0 24 24"><path d="M12 3.5 5 20.5h3L12 10.4l4 10.1h3Z" fill="#fff"/></svg>';
 }
 $("out").addEventListener("click",async()=>{ hang(); await sb.auth.signOut(); session=null; gate("Signed out."); });
@@ -720,7 +720,7 @@ async function load(){
   const monday=new Date(td+"T00:00:00+02:00"); monday.setUTCDate(monday.getUTCDate()-((new Date(td+"T12:00:00Z").getUTCDay()+6)%7));
   const lastMon=new Date(monday.getTime()-7*864e5);
   const [asst,tasks,ev0,ev1,use,last,soc]=await Promise.all([
-    sb.from("assistants").select("id").eq("name","Achilles").limit(1).maybeSingle(),
+    sb.from("assistants").select("id").eq("name","Ultron").limit(1).maybeSingle(),
     sb.from("tasks").select("id,title,source,priority,due_at").eq("status","open"),
     sb.from("schedule_events").select("title,start_time,end_time,project_key").eq("event_date",td).order("start_time"),
     sb.from("schedule_events").select("title,start_time,end_time,project_key").eq("event_date",tmd).order("start_time"),
@@ -801,7 +801,7 @@ async function startListening(){
   try{ await connect(false); setState("listening","I'm listening. Just talk."); }
   catch(e){ stopListening(err(e)); }
 }
-function stopListening(msg){ V.on=false; sw(); clearInterval(V.iv); E.tm.textContent=""; hang(); setState("idle",msg||"Achilles stopped listening."); }
+function stopListening(msg){ V.on=false; sw(); clearInterval(V.iv); E.tm.textContent=""; hang(); setState("idle",msg||"Ultron stopped listening."); }
 function sw(){ if(E.sw) E.sw.setAttribute("aria-checked",String(V.on)); }
 function err(e){ const m=String(e&&e.message||e); if(/Permission|NotAllowed/i.test(m)) return "Allow the microphone for this page, then try again."; if(/NotFound/i.test(m)) return "No microphone found."; return m; }
 // phone: hold anywhere
@@ -899,16 +899,16 @@ function build(){
   const hst=h("div",{class:"hst cap"},E.core,E.hub,h("span",null,"Telegram · ",h("b",null,"Live")),E.tk);
   E.clk=h("b",{class:"num"}); E.date=h("span",{class:"cap"});
   const brains=h("div",{class:"seg brains",role:"group","aria-label":"Brain"},h("button",{type:"button","aria-pressed":"true"},"Claude"),h("button",{type:"button",disabled:true,title:"Codex comes later"},"Codex",h("small",null,"soon")));
-  const hh=h("header",{class:"hh"},h("div",null,h("h1",{class:"ttl"},"Achilles ",h("span",null,"/OS")),h("div",{class:"cap sub"},"Your command center · 4 projects")),brains,
+  const hh=h("header",{class:"hh"},h("div",null,h("h1",{class:"ttl"},"Ultron ",h("span",null,"/OS")),h("div",{class:"cap sub"},"Your command center · 4 projects")),brains,
     h("div",{class:"rt"},TOOLS,h("div",{class:"clk"},E.clk,E.date)));
   E.states=h("div",{class:"chips","aria-hidden":"true"},[["idle","Idle"],["listening","Listening"],["thinking","Working"],["speaking","Speaking"]].map(([s,l])=>h("button",{type:"button",tabindex:"-1","data-s":s,"aria-pressed":String(s==="idle")},l)));
   E.hold=h("div",{class:"hold"},"Touch and hold to talk");
-  const core=h("section",{class:"core","aria-label":"Achilles"},v.cv,h("h2",{class:"wm"},"Achilles"),h("div",{class:"cap wcap"},"Personal agent · Claude brain · hub live"),E.states,v.st,v.say,E.hold);
+  const core=h("section",{class:"core","aria-label":"Ultron"},v.cv,h("h2",{class:"wm"},"Ultron"),h("div",{class:"cap wcap"},"Personal agent · Claude brain · hub live"),E.states,v.st,v.say,E.hold);
   E.vit=h("div",{class:"hsec"}); E.prio=h("div",{class:"list pri"});
   E.useN=h("div",{class:"big num"}); E.ticks=h("div",{class:"ticks"}); E.useC=h("span",{class:"cap"});
   const usage=h("div",{class:"brk"},h("div",{class:"top2"},h("span",{class:"cap"},"Weekly usage"),E.useC),E.useN,E.ticks,h("div",{class:"scale"},["0","10","20","30","40"].map(x=>h("span",null,x))));
   const left=h("aside",{class:"hside"},h("div",{class:"hsec"},h("div",{class:"hl cap"},"System vitals ",h("i",null,"— hub data")),E.vit),usage);
-  E.out=h("div",{class:"vlog","aria-live":"polite"}); E.cmd=h("input",{class:"in","aria-label":"Ask Achilles",placeholder:"Ask or continue…",autocomplete:"off",maxlength:500});
+  E.out=h("div",{class:"vlog","aria-live":"polite"}); E.cmd=h("input",{class:"in","aria-label":"Ask Ultron",placeholder:"Ask or continue…",autocomplete:"off",maxlength:500});
   const form=h("form",{class:"ask",autocomplete:"off"},E.cmd,h("button",{class:"btn pri",type:"submit"},"Send"));
   const run=async(q,skill)=>{ if(!q) return; log("› "+q,"c"); setState("thinking"); try{ const a=await ask(q); log(a); setState(V.on?"listening":"idle",a); if(skill) logUse(skill,"text"); load(); }catch(e){ log(err(e),"e"); setState(V.on?"listening":"idle"); } };
   form.addEventListener("submit",ev=>{ ev.preventDefault(); const q=E.cmd.value.trim(); E.cmd.value=""; run(q); });
@@ -933,7 +933,7 @@ function build(){
 
 // ===================== start =====================
 (async()=>{
-  if(window.__ACHILLES_DEMO){ session={}; build(); D=window.__ACHILLES_DEMO; fill(); return; }
+  if(window.__ULTRON_DEMO){ session={}; build(); D=window.__ULTRON_DEMO; fill(); return; }
   const { data }=await sb.auth.getSession(); session=data.session;
   if(session){ build(); load(); } else gate();
   if("serviceWorker" in navigator&&location.protocol==="https:") navigator.serviceWorker.register("sw.js").catch(()=>{});

@@ -1,6 +1,6 @@
-# Achilles OS
+# Ultron OS
 
-Daelin's Achilles voice page: a blue orb you talk to.
+Daelin's Ultron voice page: a blue orb you talk to.
 
 - Phone: touch and hold anywhere to talk.
 - Computer: switch **Listening** on and just talk.
