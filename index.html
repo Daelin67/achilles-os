@@ -1133,7 +1133,7 @@ let toastT;
 function toast(m){ const t=$("toast"); t.textContent=m; t.classList.remove("hide"); clearTimeout(toastT); toastT=setTimeout(()=>t.classList.add("hide"),2600); }
 
 // ======================= vocab =======================
-const SRC=[["achilles","Personal"],["agency","Ultron AI"],["websites","Websites"],["quotebru","QuoteBru"]];
+const SRC=[["achilles","Personal"],["agency","Agency"],["websites","Websites"],["quotebru","QuoteBru"]];
 const srcName=k=>(SRC.find(x=>x[0]===k)||[0,k||"Other"])[1];
 const P_ST=[["new","New"],["quoted","Quoted"],["in_progress","Building"],["review","In review"],["delivered","Delivered"],["paid","Paid"],["on_hold","On hold"],["lost","Lost"]];
 const P_TONE={new:"",quoted:"amber",in_progress:"blue",review:"blue",delivered:"green",paid:"green",on_hold:"",lost:"red"};
@@ -1274,6 +1274,9 @@ function thisMonth(){ return today().slice(0,7); }
 function moneyIn(month){ return H("tx").filter(t=>t.kind==="in"&&t.status==="cleared"&&(!month||String(t.occurred_on).slice(0,7)===month)); }
 function sum(rows,f){ return rows.reduce((s,r)=>s+(Number(f?f(r):r.amount)||0),0); }
 function accBalance(a){ if(a.balance!=null) return Number(a.balance); return (Number(a.opening_balance)||0)+H("tx").filter(t=>t.account_id===a.id&&t.status==="cleared").reduce((s,t)=>s+(t.kind==="in"?1:-1)*(Number(t.amount)||0),0); }
+// what has already come in against an invoice: cleared money whose description names its number
+const invGot=i=>i.status==="paid"?Number(i.amount)||0:Math.min(Number(i.amount)||0,i.number?sum(H("tx").filter(t=>t.kind==="in"&&t.status==="cleared"&&String(t.description||"").includes(i.number))):0);
+const invDue=i=>["sent","draft"].includes(i.status)?Math.max(0,(Number(i.amount)||0)-invGot(i)):0;
 function subMonthly(s){ return (Number(s.amount)||0)/(s.cycle==="yearly"?12:1); }
 const dbTaskOpen=t=>t.status!=="done"&&t.status!=="cancelled"&&t.project!=="ultron";
 const cleanT=t=>{ const x=String(t||"").replace(/^(Claude|Daelin|Ultron|Achilles):\s*/i,""); return x.charAt(0).toUpperCase()+x.slice(1); };
@@ -1291,7 +1294,7 @@ function needsItems(){
   S.db.tasks.filter(t=>dbTaskOpen(t)&&!t.due&&t.priority==="high"&&t.owner==="Daelin").forEach(t=>add("warn",cleanT(t.title),srcName(t.project)+" · high priority",()=>nav(t.project==="websites"?"websites":"quotebru")));
   S.db.launch.filter(s=>!s.done&&s.due&&d10(s.due)<td).forEach(s=>add("crit","Launch step overdue: "+s.step,"QuoteBru",()=>nav("quotebru")));
   H("tasks").filter(t=>t.status==="open"&&t.due_at).forEach(t=>{ const d=sastDate(t.due_at); if(d<td) add("crit","Overdue: "+t.title,srcName(t.source)+" · due "+fmtD(d),()=>nav("calendar")); else if(d===td) add("warn","Due today: "+t.title,srcName(t.source)+" · "+hm(t.due_at),()=>nav("calendar")); });
-  H("invoices").filter(i=>i.status==="sent"&&i.due_on&&i.due_on<td).forEach(i=>add("crit","Invoice "+i.number+" is overdue",money(i.amount,i.currency)+" · due "+fmtD(i.due_on),()=>{ S.fin="invoices"; nav("finances"); }));
+  H("invoices").filter(i=>i.status==="sent"&&i.due_on&&i.due_on<td).forEach(i=>add("crit","Invoice "+i.number+" is overdue",money(invDue(i),i.currency)+" · due "+fmtD(i.due_on),()=>{ S.fin="invoices"; nav("finances"); }));
   H("invoices").filter(i=>i.status==="draft").forEach(i=>add("warn","Invoice "+i.number+" isn't sent yet",money(i.amount,i.currency),()=>{ S.fin="invoices"; nav("finances"); }));
   H("projects").filter(p=>p.domain_renewal&&!["lost"].includes(p.status)).forEach(p=>{ const n=dayDiff(p.domain_renewal,td); if(n<0) add("crit","Domain lapsed: "+(p.domain||p.title),"Renewal was "+fmtD(p.domain_renewal),()=>nav("websites")); else if(n<=30) add("warn","Domain renews "+rel(p.domain_renewal)+": "+(p.domain||p.title),fmtD(p.domain_renewal),()=>nav("websites")); });
   H("subs").filter(s=>s.active&&s.next_renewal).forEach(s=>{ const n=dayDiff(s.next_renewal,td); if(n>=0&&n<=5) add("warn",s.name+" renews "+rel(s.next_renewal),money(s.amount,s.currency),()=>{ S.fin="subs"; nav("finances"); }); });
@@ -1467,7 +1470,7 @@ function needRow(x){ return h("button",{class:"it btn-it",type:"button",onclick:
 function todayPanel(tl){
   const b=h("div",{class:"pn-b"});
   const gate=dbGate(); if(gate) b.appendChild(gate);
-  else if(!tl.items.length) b.appendChild(h("div",{class:"empty"},"No to-dos for today yet. Ultron writes the list each morning, or add one below."));
+  else if(!tl.items.length) b.appendChild(h("div",{class:"empty"},"Nothing due today. Add a to-do below."));
   tl.items.forEach(i=>{
     const row=h("div",{class:"it todo"+(i.done?" done":"")});
     row.appendChild(tick(i.done,i.text,v=>{
@@ -1508,7 +1511,7 @@ function moneyByProject(rows){
 }
 function siteList(sites,detail){
   const b=h("div",{class:"pn-b"});
-  if(!sites.length){ b.appendChild(h("div",{class:"empty"},S.dbReady?"No sites checked yet. Ultron fills this in each morning.":"Loading…")); return b; }
+  if(!sites.length){ b.appendChild(h("div",{class:"empty"},S.dbReady?"No sites checked yet.":"Loading…")); return b; }
   const LBL={site:"Up",backup:"Backup",deploy:"Deploy",github:"GitHub"};
   sites.forEach(st=>{
     const lv=siteLevel(st), worst=Object.entries(st.checks||{}).find(([,c])=>healthLevel(c)===lv);
@@ -1544,7 +1547,7 @@ function pQuoteBru(){
   page.appendChild(kpis([
     {l:"Launch checklist",v:steps.length?rv(done,n=>Math.round(n)+" of "+steps.length,"qb-l"):"—",bar:steps.length?done/steps.length:null,barCls:"blue",n:next?"Next: "+next.step:steps.length?"Ready to launch":"No steps yet"},
     {l:"Earned this month",v:S.hub?rv(sum(earnM),n=>money(Math.round(n)),"qb-em","big"):"—",n:S.hub?money(sum(earnAll))+" all time":"Loading"},
-    {l:"Active users",v:users&&users.count!=null?rv(Number(users.count),n=>String(Math.round(n)),"qb-u"):"—",n:users&&users.at?"Updated "+ago(users.at):"Ultron adds this after launch"},
+    {l:"Active users",v:users&&users.count!=null?rv(Number(users.count),n=>String(Math.round(n)),"qb-u"):"—",n:users&&users.at?"Updated "+ago(users.at):"Set it in Settings"},
     {l:"Site health",v:h("div",{class:"v",style:"display:flex;align-items:center;gap:10px"},h("i",{class:"dot "+lv,style:"width:10px;height:10px"}),lv==="ok"?"Healthy":lv==="warn"?"Check":lv==="hot"?"Problem":"—"),n:site?Object.values(site.checks||{}).map(c=>c.at).filter(Boolean).sort().slice(-1).map(a=>"Last check "+ago(a))[0]:"Not checked yet"}
   ]));
   const g=h("div",{class:"grid"}), L=h("div",{class:"stack c7"}), R=h("div",{class:"stack c5"});
@@ -1569,15 +1572,15 @@ function pQuoteBru(){
   g.append(L,R); page.appendChild(g); return page;
 }
 function dbTasksPanel(project,title){
-  const all=S.db.tasks.filter(t=>t.project===project&&dbTaskOpen(t));
-  const rank=t=>(t.owner==="Daelin"?0:2)+(t.priority==="high"?0:1);
-  const rows=all.sort((a,b)=>rank(a)-rank(b)||String(b.added||"").localeCompare(String(a.added||"")));
+  const all=H("tasks").filter(t=>t.source===project&&t.status==="open").map(t=>({id:t.id,hub:true,title:t.title,due:t.due_at?sastDate(t.due_at):null,owner:"Daelin",added:t.created_at,src:t.source})).concat(S.db.tasks.filter(t=>t.project===project&&dbTaskOpen(t)));
+  const rank=t=>(t.owner==="Daelin"?0:2)+(t.priority==="high"?0:1), td=today();
+  const rows=all.sort((a,b)=>rank(a)-rank(b)||String(a.due||"9").localeCompare(String(b.due||"9"))||String(b.added||"").localeCompare(String(a.added||"")));
   const k="more-"+project, more=openSet.has(k);
-  const b=h("div",{class:"pn-b"}); const gate=dbGate(); if(gate) b.appendChild(gate); else if(!rows.length) b.appendChild(h("div",{class:"empty"},"Nothing open."));
+  const b=h("div",{class:"pn-b"}); const gate=rows.length?null:(hubGate()||dbGate()); if(gate) b.appendChild(gate); else if(!rows.length) b.appendChild(h("div",{class:"empty"},"Nothing open."));
   rows.slice(0,more?999:8).forEach(t=>{
     const row=h("div",{class:"it todo"});
-    row.appendChild(tick(false,t.title,v=>dbUpd("tasks",t.id,{status:v?"done":"todo",done_on:v?today():null},v?"Done":"Reopened")));
-    row.appendChild(h("span",{class:"t"},h("b",null,cleanT(t.title)),t.due?h("div",{class:"m"},"Due "+fmtD(t.due)):null));
+    row.appendChild(tick(false,t.title,v=>t.hub?act("update public.tasks set status="+(v?"'done'":"'open'")+" where id="+sid(t.id),v?"task_done":"task_reopened",(v?"Done: ":"Reopened: ")+t.title,t.src,v?"Ticked off":"Reopened"):dbUpd("tasks",t.id,{status:v?"done":"todo",done_on:v?today():null},v?"Done":"Reopened")));
+    row.appendChild(h("span",{class:"t"},h("b",null,cleanT(t.title)),t.due?h("div",{class:"m"},(t.due<td?"Overdue, was due ":"Due ")+fmtD(t.due)):null));
     row.appendChild(h("span",{class:"who"},ownerName(t.owner)));
     b.appendChild(row);
   });
@@ -1659,7 +1662,7 @@ function pFinances(){
     {l:"Savings",v:rv(savings,n=>money(Math.round(n)),"f-s"),n:zar.some(a=>a.kind==="savings")?"Savings accounts":"Add your savings account"},
     {l:"In this month",v:rv(inM,n=>money(Math.round(n)),"f-in"),n:"Out "+money(outM)},
     {l:"Subscriptions a month",v:money(Math.round(subZ))+(subU?" + "+money(Math.round(subU),"USD"):""),n:plural(subs.length,"active subscription","active subscriptions")},
-    {l:"Invoices owed",v:rv(sum(owed.filter(i=>i.currency!=="USD")),n=>money(Math.round(n)),"f-o"),n:plural(owed.length,"open invoice","open invoices")}
+    {l:"Invoices owed",v:rv(sum(owed.filter(i=>i.currency!=="USD"),invDue),n=>money(Math.round(n)),"f-o"),n:plural(owed.length,"open invoice","open invoices")}
   ]));
   if(S.fin==="overview"){
     const cards=h("div",{class:"cards"});
@@ -1720,14 +1723,14 @@ function invoicesPanel(){
       if(i.status==="sent"||i.status==="draft") actions.appendChild(h("button",{class:"btn sm pri",type:"button",style:"margin-left:6px",onclick:()=>markPaid(i)},"Paid"));
       tb.appendChild(h("tr",null,h("td",null,h("b",{class:"mono",style:"font-weight:500;font-size:13px"},i.number),h("div",{class:"fa",style:"font-size:12.5px"},i.description||srcName(i.source))),h("td",null,c?c.company||c.name:"—"),
         h("td",null,late?h("span",{class:"pill red"},"Overdue"):pill(I_ST,I_TONE,i.status),h("div",{class:"fa",style:"font-size:12px;margin-top:2px"},i.status==="paid"&&i.paid_on?"Paid "+fmtD(i.paid_on):i.due_on?"Due "+fmtD(i.due_on):i.issued_on?"Issued "+fmtD(i.issued_on):"")),
-        h("td",{class:"rt num",style:"font-weight:600"},money(i.amount,i.currency)),actions)); });
+        h("td",{class:"rt num",style:"font-weight:600"},money(i.amount,i.currency),invDue(i)&&invGot(i)?h("div",{class:"fa",style:"font-size:12px;font-weight:400"},money(invDue(i),i.currency)+" left"):null),actions)); });
     t.appendChild(tb); b.appendChild(h("div",{class:"tw"},t)); }
   const cOpts=[["","No client"],...H("contacts").map(c=>[c.id,c.company||c.name])], pOpts=[["","No job"],...H("projects").map(p=>[p.id,p.title])];
   const nextNo="INV-"+String(rows.length+1).padStart(3,"0");
   return panel("Invoices",addForm("new-inv","New invoice",[F.text("no","Number",{req:1,value:nextNo}),F.sel("c","Client",cOpts),F.sel("p","Job",pOpts),F.text("desc","Description",{cls:"w2"}),F.num("amt","Amount",{req:1}),F.sel("cur","Currency",curOpts),F.sel("src","Project",srcOpts,{value:"websites"}),F.date("iss","Issued"),F.date("due","Due")],v=>act("insert into public.invoices (assistant_id,number,contact_id,project_id,source,description,amount,currency,status,issued_on,due_on) values ("+AID+","+sq(v.no)+","+sid(v.c)+","+sid(v.p)+","+sq(pick(v.src,SRC.map(s=>s[0]),"websites"))+","+sq(v.desc)+","+sn(v.amt)+","+sq(pick(v.cur,["ZAR","USD"],"ZAR"))+",'draft',"+sd(v.iss)+","+sd(v.due)+")","invoice_added","New invoice "+v.no+" for "+money(v.amt,v.cur),v.src,"Invoice saved as draft"),"Save draft"),b);
 }
 function markPaid(i){
-  raw("with u as (update public.invoices set status='paid',paid_on=current_date where id="+sid(i.id)+" and status<>'paid' returning *), t as (insert into public.bank_transactions (assistant_id,kind,amount,description,category,source,status,occurred_on) select assistant_id,'in',amount,'Invoice '||number||coalesce(' · '||description,''),'Client payment',source,'cleared',current_date from u where amount>0 returning 1) insert into public.activity_log (assistant_id,action,summary,source) select assistant_id,'invoice_paid','Invoice '||number||' paid','"+pick(i.source,SRC.map(s=>s[0]),"websites")+"' from u","Paid and added to money in");
+  raw("with u as (update public.invoices set status='paid',paid_on=current_date where id="+sid(i.id)+" and status<>'paid' returning *), e as (update public.bank_transactions b set status='cleared',occurred_on=current_date from u where b.assistant_id=u.assistant_id and b.kind='in' and b.status='expected' and position(u.number in coalesce(b.description,''))>0 returning b.amount), r as (select u.*,u.amount-coalesce((select sum(b.amount) from public.bank_transactions b where b.assistant_id=u.assistant_id and b.kind='in' and b.status='cleared' and position(u.number in coalesce(b.description,''))>0),0)-coalesce((select sum(amount) from e),0) as rest from u), t as (insert into public.bank_transactions (assistant_id,kind,amount,description,category,source,status,occurred_on) select assistant_id,'in',rest,'Invoice '||number||coalesce(' · '||description,''),'Client payment',source,'cleared',current_date from r where rest>0 returning 1) insert into public.activity_log (assistant_id,action,summary,source) select assistant_id,'invoice_paid','Invoice '||number||' paid','"+pick(i.source,SRC.map(s=>s[0]),"websites")+"' from u","Paid and added to money in");
 }
 function txPanel(){
   const rows=H("tx"), b=h("div",{class:"pn-b"});
@@ -1788,7 +1791,7 @@ function clientPage(id){
   page.appendChild(h("button",{class:"back",type:"button",onclick:()=>{ S.client=null; render(true); }},icon(IC.back),"Clients"));
   if(!c){ page.appendChild(h("div",{class:S.hub?"empty":"empty"},S.hub?"This client wasn't found.":"Loading…")); return page; }
   const ps=H("projects").filter(p=>p.contact_id===id), inv=H("invoices").filter(i=>i.contact_id===id), ags=H("agents").filter(a=>a.contact_id===id);
-  const paid=sum(inv.filter(i=>i.status==="paid")), open=sum(inv.filter(i=>i.status==="sent"||i.status==="draft"));
+  const paid=sum(inv.filter(i=>i.status!=="cancelled"),invGot), open=sum(inv,invDue);
   page.appendChild(header(c.company||c.name,c.company?c.name:srcName(c.source)));
   page.appendChild(kpis([{l:"Jobs",v:String(ps.length)},{l:"Value",v:money(sum(ps.filter(p=>p.status!=="lost"),p=>p.price)),cls:""},{l:"Paid",v:money(paid),cls:"big"},{l:"Owed",v:money(open)}]));
   const g=h("div",{class:"grid"}), L=h("div",{class:"stack c8"}), R=h("div",{class:"stack c4"});
@@ -2477,7 +2480,7 @@ function pSettings(){
   const f2=h("form",{class:"fm"},F.num("n","QuoteBru active users",{value:users.count!=null?users.count:"",step:"1"}),h("div",{class:"fm-act"},h("button",{class:"btn pri",type:"submit"},"Save")));
   f2.addEventListener("submit",ev=>{ ev.preventDefault(); const n=f2.n.value; if(sn(n)==="null") return; up("quotebru_active_users","jsonb_build_object('count',"+sn(n)+"::numeric,'at',now())","QuoteBru active users: "+n); });
   const g=h("div",{class:"grid"});
-  g.appendChild(h("div",{class:"c6 stack"},panel("Income goal",null,h("div",{class:"pn-b"},h("div",{class:"mu",style:"padding-top:12px;font-size:13.5px"},"Home and Goals measure money in this month against this."),f1)),panel("QuoteBru users",users.at?"Updated "+ago(users.at):null,h("div",{class:"pn-b"},h("div",{class:"mu",style:"padding-top:12px;font-size:13.5px"},"Ultron updates this after launch. You can set it here too."),f2))));
+  g.appendChild(h("div",{class:"c6 stack"},panel("Income goal",null,h("div",{class:"pn-b"},h("div",{class:"mu",style:"padding-top:12px;font-size:13.5px"},"Home and Goals measure money in this month against this."),f1)),panel("QuoteBru users",users.at?"Updated "+ago(users.at):null,h("div",{class:"pn-b"},h("div",{class:"mu",style:"padding-top:12px;font-size:13.5px"},"Nothing fills this in by itself yet. Set it here."),f2))));
   const conn=h("dl",{class:"kv"});
   conn.append(h("dt",null,"Hub"),h("dd",null,S.hubErr?errText(S.hubErr):S.hubAt?"Live from Supabase, updated "+hm(S.hubAt.toISOString()):"Connecting…"),
     h("dt",null,"Daily lists"),h("dd",null,S.dbReady?"Connected":S.dbErr||"Connecting…"),
