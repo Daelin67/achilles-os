@@ -1207,7 +1207,6 @@ const HUB_READ="select json_build_object("+[
   J("invoices","select id,number,contact_id,project_id,source,description,amount,currency,status,issued_on,due_on,paid_on,notes from public.invoices "+W()+" order by issued_on desc nulls last,created_at desc"),
   J("goals","select id,title,target,current,unit,due_on,source,done from public.goals "+W()+" order by done,due_on nulls last,created_at"),
   J("posts","select id,platform,title,status,scheduled_for,source,notes,caption,hashtags,visual,kind,media_url,use_trial,publish_ok,publish_state,publish_error,was_trial,permalink,stats from public.content_posts "+W()+" order by scheduled_for nulls last,created_at desc"),
-  J("replies","select id,channel,username,body,permalink,draft,needs_daelin,reason,status,error,received_at from public.social_replies "+W("(status in ('waiting','approved','sending') or (status='failed' and updated_at>now()-interval '7 days'))")+" order by needs_daelin desc,received_at limit 60"),
   J("support","select t.id,t.product,t.channel,t.customer_name,t.customer_email,t.subject,t.body,t.category,t.needs_daelin,t.reason,t.draft,t.status,t.created_at,p.id as action_id,p.status as action_status from public.support_tickets t left join lateral (select id,status from public.pending_actions where kind='support_reply' and payload->>'ticket_id'=t.id::text order by created_at desc limit 1) p on true where t.assistant_id="+AID+" and t.status in ('awaiting_approval','failed') order by t.needs_daelin desc,t.created_at"),
   J("settings","select key,value from public.settings "+W())
 ].join(",")+") as hub";
@@ -1284,7 +1283,6 @@ function needsItems(){
   const add=(lv,text,meta,go)=>out.push({lv,text,meta,go});
   S.db.inbox.filter(i=>i.status==="pending").forEach(i=>add("warn","Ultron asks: "+(i.title||"a change"),"Waiting for your OK",()=>nav("needs")));
   H("support").filter(t=>t.status==="awaiting_approval"&&t.action_status==="pending").forEach(t=>add(t.needs_daelin?"crit":"warn","Customer message from "+(t.customer_name||t.customer_email||"someone")+": "+(t.subject||"no subject"),(t.needs_daelin?"Urgent · ":"")+"Reply waiting · "+ago(t.created_at),()=>nav("quotebru")));
-  { const R=H("replies").filter(r=>r.status==="waiting"), u=R.filter(r=>r.needs_daelin).length; if(R.length) add(u?"crit":"warn",R.length+" Instagram "+(R.length===1?"reply":"replies")+" to check",(u?u+" "+(u===1?"needs":"need")+" you · ":"")+"Marketing",()=>nav("marketing")); }
   { const n=H("posts").filter(p=>p.status==="draft"&&p.caption).length; if(n) add("warn",n+" social "+(n===1?"draft":"drafts")+" to review","Marketing",()=>nav("marketing")); }
   H("inquiries").filter(q=>q.status==="new").forEach(q=>add("warn","New "+(q.kind==="agent"?"AI agent":q.kind==="website"?"website":"")+" inquiry from "+(q.name||q.business||"someone"),ago(q.created_at),()=>{ S.sub="inquiries"; nav("hub"); }));
   S.db.tasks.filter(t=>dbTaskOpen(t)&&t.due).forEach(t=>{ const d=d10(t.due); if(d<td) add("crit","Overdue: "+cleanT(t.title),srcName(t.project)+" · due "+fmtD(d),()=>nav(t.project==="websites"?"websites":"quotebru")); else if(d===td) add("warn","Due today: "+cleanT(t.title),srcName(t.project),()=>nav(t.project==="websites"?"websites":"quotebru")); });
@@ -2267,7 +2265,6 @@ function pMarketing(){
   const posts=H("posts").filter(p=>inBrand(p.source)), adSpend=sum(H("tx").filter(t=>inBrand(t.source)&&t.kind==="out"&&t.category==="Ads and marketing"&&String(t.occurred_on).slice(0,7)===thisMonth()));
   page.appendChild(kpis([{l:"Ideas",v:String(posts.filter(p=>p.status==="idea").length)},{l:"Scheduled",v:String(posts.filter(p=>p.status==="scheduled").length)},{l:"Posted this month",v:String(posts.filter(p=>p.status==="posted"&&String(p.scheduled_for||"").slice(0,7)===thisMonth()).length)},{l:"Ad spend this month",v:money(adSpend),n:"From transactions in Ads and marketing"}]));
   page.appendChild(h("div",{style:"margin-bottom:14px"},addForm("new-post","Add post",[F.text("title","Post",{req:1,cls:"w2"}),F.sel("pf","Platform",[["Instagram","Instagram"],["Facebook","Facebook"],["LinkedIn","LinkedIn"],["TikTok","TikTok"],["X","X"],["YouTube","YouTube"],["Google ads","Google ads"],["Meta ads","Meta ads"],["Other","Other"]]),F.sel("st","Status",POST_ST.map(([k,l])=>[k,l.replace(/s$/,"")])),F.date("d","Date"),F.sel("src","For",srcOpts),F.text("notes","Notes",{cls:"full",area:1,max:2000})],v=>act("insert into public.content_posts (assistant_id,platform,title,status,scheduled_for,source,notes) values ("+AID+","+sq(v.pf)+","+sq(v.title)+","+sq(pick(v.st,POST_ST.map(x=>x[0]),"idea"))+","+sd(v.d)+","+sq(pick(v.src,SRC.map(s=>s[0]),"agency"))+","+sq(v.notes)+")","post_added","Content plan: "+v.title,v.src,"Added"),"Add")));
-  if(inBrand("quotebru")) page.appendChild(h("div",{style:"margin-bottom:18px"},repliesPanel()));
   const board=h("div",{class:"board"});
   POST_ST.forEach(([k,l])=>{ const L=posts.filter(p=>p.status===k), b=h("div",{class:"pn-b"});
     if(!L.length) b.appendChild(h("div",{class:"empty"},"Empty."));
@@ -2277,7 +2274,7 @@ function pMarketing(){
   return page;
 }
 
-// Post card. Posts written by the social agent carry the full caption, hashtags
+// Post card. A post can carry the full caption, hashtags
 // and a picture idea; "Copy text" puts caption + hashtags on the clipboard.
 function postCard(p){
   const card=h("div",{class:"post"},h("b",{style:"font-weight:500;display:block"},p.title),h("div",{class:"fa",style:"font-size:12.5px;margin:2px 0 8px"},[p.platform,p.scheduled_for?fmtD(p.scheduled_for):"",srcName(p.source)].filter(Boolean).join(" · ")));
@@ -2294,67 +2291,26 @@ function postCard(p){
     card.appendChild(h("div",{style:"height:8px"}));
   }
   if(p.status==="draft"&&p.caption) card.appendChild(draftActs(p,card));
-  const live=igState(p); if(live) card.appendChild(live);
+  const live=igNumbers(p); if(live) card.appendChild(live);
   card.appendChild(selInline(POST_ST.map(([a,b])=>[a,b.replace(/s$/,"")]),p.status,"Status for "+p.title,v=>act("update public.content_posts set status="+sq(pick(v,POST_ST.map(x=>x[0]),p.status))+(v==="posted"?",posted_at=now()":"")+" where id="+sid(p.id),"post_status",p.title+": "+v,p.source,"Moved")));
   return card;
 }
-// QuoteBru's Instagram: what happens to an approved post, and its numbers once it is live.
-// "Post to Instagram" sets publish_ok; the social-instagram function does the posting.
-const igOn=()=>{ const s=setting("instagram"); return !!(s&&s.connected); };
-function igState(p){
-  if(p.platform!=="Instagram"||p.source!=="quotebru"||!["scheduled","posted"].includes(p.status)) return null;
-  const box=h("div",{style:"margin-bottom:10px"}), note=t=>h("p",{class:"vis",style:"margin:0 0 8px"},t), acts=(...k)=>h("div",{class:"acts"},...k);
-  const safe=u=>/^https:\/\//i.test(String(u||""));
-  const link=(u,t)=>h("a",{class:"btn sm ghost",href:u,target:"_blank",rel:"noopener noreferrer"},t);
-  if(p.status==="posted"){
-    const s=p.stats, one=(n,a,b)=>Number(n||0).toLocaleString("en-ZA")+" "+(Number(n)===1?a:b);
-    if(s) box.appendChild(note([one(s.views,"view","views"),one(s.likes,"like","likes"),one(s.comments,"comment","comments"),one(s.saved,"save","saves")].join(" · ")));
-    if(safe(p.permalink)) box.appendChild(acts(link(p.permalink,"Open on Instagram")));
-    return box.childNodes.length?box:null;
-  }
-  const video=/\.(mp4|mov)(\?|$)/i.test(p.media_url||""), file=safe(p.media_url)?link(p.media_url,video?"Watch video":"See picture"):null;
-  const save=(set,action,summary,msg)=>act("update public.content_posts set "+set+",updated_at=now() where id="+sid(p.id)+" and status='scheduled' and (publish_state is null or publish_state='failed')",action,summary,p.source,msg);
-  const go=(label)=>{ const b=h("button",{class:"btn sm pri",type:"button"},label); b.onclick=async()=>{ b.disabled=true; if(!await save("publish_ok=true,publish_state=null,publish_error=null,ig_container_id=null","post_publish_ok","OK to post on Instagram: "+p.title,"It will post by itself")) b.disabled=false; }; return b; };
-  if(["creating","processing","finalizing"].includes(p.publish_state)) box.appendChild(acts(h("span",{class:"pill blue"},"Posting now"),file));
-  else if(p.publish_state==="failed"){ box.appendChild(note("Didn't post. "+(p.publish_error||"Try again."))); box.appendChild(acts(igOn()?go("Try again"):null,file)); }
-  else if(!file) box.appendChild(note("Needs a picture or video before it can post."));
-  else if(p.publish_ok){ const x=h("button",{class:"btn sm ghost",type:"button"},"Stop"); x.onclick=async()=>{ x.disabled=true; if(!await save("publish_ok=false","post_publish_stop","Stopped: "+p.title,"It won't post")) x.disabled=false; };
-    box.appendChild(acts(h("span",{class:"pill green"},p.scheduled_for&&p.scheduled_for>today()?"Posts "+fmtD(p.scheduled_for):"Posts today"),x,file)); }
-  else if(!igOn()) { box.appendChild(note("Ready. Tell Claude in the project chat to post it.")); box.appendChild(acts(file)); }
-  else { const n=Number((setting("instagram")||{}).followers)||0; if(video) box.appendChild(note(p.use_trial&&n>=200?"Goes out as a trial reel: only people who don't follow you see it first.":"Goes out as a normal reel.")); box.appendChild(acts(go("Post to Instagram"),file)); }
-  return box;
+// A posted Instagram post's numbers and link, when it has them.
+function igNumbers(p){
+  if(p.platform!=="Instagram"||p.status!=="posted") return null;
+  const box=h("div",{style:"margin-bottom:10px"}), s=p.stats, one=(n,a,b)=>Number(n||0).toLocaleString("en-ZA")+" "+(Number(n)===1?a:b);
+  if(s) box.appendChild(h("p",{class:"vis",style:"margin:0 0 8px"},[one(s.views,"view","views"),one(s.likes,"like","likes"),one(s.comments,"comment","comments"),one(s.saved,"save","saves")].join(" · ")));
+  if(/^https:\/\//i.test(String(p.permalink||""))) box.appendChild(h("div",{class:"acts"},h("a",{class:"btn sm ghost",href:p.permalink,target:"_blank",rel:"noopener noreferrer"},"Open on Instagram")));
+  return box.childNodes.length?box:null;
 }
-// Comments and DMs. The agent drafts; nothing is sent until Daelin presses Send reply.
-function repliesPanel(){
-  const L=H("replies"), b=h("div",{class:"pn-b"}), c=setting("instagram"), n=L.filter(r=>r.status==="waiting").length;
-  if(!L.length) b.appendChild(h("div",{class:"empty"},igOn()?"No comments or DMs waiting.":c&&c.reason==="expired"?"Instagram signed out. Ask Claude to reconnect it.":"To check QuoteBru's comments and messages on Facebook and Instagram, ask Claude in the project chat. Nothing is answered without your OK."));
-  else { const g=h("div",{style:"display:grid;grid-template-columns:repeat(auto-fill,minmax(min(100%,340px),1fr));gap:10px;align-items:start"}); L.forEach(r=>g.appendChild(replyCard(r))); b.appendChild(g); }
-  return panel("Comments and DMs",n?n+" waiting":"",b);
-}
-function replyCard(r){
-  const who=r.username?"@"+r.username:"Someone", dm=r.channel==="dm";
-  const left=dm?Math.floor((new Date(r.received_at).getTime()+864e5-Date.now())/36e5):null;
-  const card=h("div",{class:"post",style:"margin-top:0"},h("b",{style:"font-weight:500;display:block;overflow-wrap:anywhere"},who),h("div",{class:"fa",style:"font-size:12.5px;margin:2px 0 8px"},[dm?"DM":"Comment",ago(r.received_at),dm&&r.status==="waiting"?(left<1?"less than an hour left to reply":left+(left===1?" hour":" hours")+" left to reply"):""].filter(Boolean).join(" · ")));
-  if(r.needs_daelin&&r.status==="waiting") card.appendChild(h("p",{class:"vis",style:"color:var(--amber-tx);margin:0 0 8px"},"Needs you: "+(r.reason||"check before sending")));
-  card.appendChild(h("p",{class:"ptxt open"},"\u201c"+r.body+"\u201d"));
-  if(["approved","sending"].includes(r.status)){ card.appendChild(h("div",{class:"acts"},h("span",{class:"pill blue"},"Sending"))); return card; }
-  if(r.status==="failed"){ card.appendChild(h("div",{class:"acts"},h("span",{class:"pill red"},"Didn't send"),h("span",{class:"fa",style:"font-size:12.5px"},r.error||"Reply in the Instagram app instead"))); return card; }
-  const box=h("textarea",{class:"in","aria-label":"Reply to "+who,maxlength:900,style:"width:100%;min-height:96px;margin:0 0 8px"}); box.value=r.draft||""; box.placeholder="Write your reply";
-  const send=h("button",{class:"btn sm pri",type:"button"},"Send reply"), no=h("button",{class:"btn sm ghost",type:"button"},"Ignore"), lock=v=>{ send.disabled=no.disabled=v; };
-  send.onclick=async()=>{ const v=box.value.trim(); if(!v){ box.focus(); return; } lock(true); if(!await act("update public.social_replies set status='approved',draft="+sq(v)+",updated_at=now() where id="+sid(r.id)+" and status='waiting'","social_reply_approved","Approved reply to "+who,"quotebru","Sending within 5 minutes")) lock(false); };
-  no.onclick=async()=>{ lock(true); if(!await act("update public.social_replies set status='skipped',updated_at=now() where id="+sid(r.id)+" and status='waiting'","social_reply_ignored","Ignored "+who+" on Instagram","quotebru","Ignored")) lock(false); };
-  card.appendChild(h("div",{class:"fa",style:"font-size:12.5px;margin:4px 0 6px"},"Your reply"));
-  card.appendChild(box); card.appendChild(h("div",{class:"acts"},send,no));
-  return card;
-}
-// Drafts from the social agent are approved here, not on Telegram (Daelin, 2026-12-16).
+// Drafts are approved here, not on Telegram (Daelin, 2026-12-16).
 // Approving an ad script also adds a to-do to make the video.
 function draftActs(p,card){
   const ad=p.kind==="ad", ok=h("button",{class:"btn sm pri",type:"button"},"Approve"), ed=h("button",{class:"btn sm",type:"button"},"Edit"), no=h("button",{class:"btn sm ghost",type:"button"},"Skip");
   const lock=v=>{ ok.disabled=ed.disabled=no.disabled=v; };
   ok.onclick=async()=>{ lock(true);
     const q="update public.content_posts set status='scheduled',updated_at=now() where id="+sid(p.id)+";"
-      +(ad?"insert into public.tasks (assistant_id,title,notes,source) values ("+AID+","+sq("Make the video for ad: "+p.title.replace(/^🎬 Ad: /,"").slice(0,100))+","+sq("Approved ad script. Build it in Claude (Ultron project) with free tools in the saved ad style.\n\n"+p.caption.slice(0,3000))+","+sq(pick(p.source,SRC.map(s=>s[0]),"agency"))+");":"")
+      +(ad?"insert into public.tasks (assistant_id,title,notes,source) values ("+AID+","+sq("Make the video for ad: "+p.title.replace(/^🎬 Ad: /,"").slice(0,100))+","+sq("Approved ad script. Build it in Claude (Ultron project) with free tools.\n\n"+p.caption.slice(0,3000))+","+sq(pick(p.source,SRC.map(s=>s[0]),"agency"))+");":"")
       +"insert into public.activity_log (assistant_id,action,summary,source) values ("+AID+",'post_approved',"+sq("Approved: "+p.title)+","+sq(pick(p.source,SRC.map(s=>s[0]),"agency"))+")";
     if(!await raw(q,ad?"Approved. Video added to your to-dos":"Approved")) lock(false); };
   no.onclick=async()=>{ lock(true); if(!await act("update public.content_posts set status='skipped',updated_at=now() where id="+sid(p.id),"post_skipped","Skipped: "+p.title,p.source,"Skipped")) lock(false); };
